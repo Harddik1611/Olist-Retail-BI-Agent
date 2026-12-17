@@ -7,34 +7,22 @@ from src.config import OLIST_DB_PATH
 # ============================================================
 # 1. DATABASE CONNECTION
 # ============================================================
-def get_olist_connection(read_only=False):
-    """
-    Create a connection to the Olist DuckDB warehouse.
-
-    Automatically initialize the database if a read-only
-    connection is requested before the database exists.
-    """
+def get_olist_connection(read_only=True):
 
     OLIST_DB_PATH.parent.mkdir(
         parents=True,
         exist_ok=True
     )
 
-    # Initialize the database if it does not exist
-    if read_only and not OLIST_DB_PATH.exists():
+    if not OLIST_DB_PATH.exists():
+        raise FileNotFoundError(
+            f"DuckDB database not found: {OLIST_DB_PATH}"
+        )
 
-        print("DuckDB database not found.")
-        print("Starting Olist ETL pipeline...")
-
-        run_olist_pipeline()
-
-    con = duckdb.connect(
+    return duckdb.connect(
         database=str(OLIST_DB_PATH),
         read_only=read_only
     )
-
-    return con
-
 
 # ============================================================
 # 2. LOAD DATAFRAMES INTO DUCKDB
@@ -72,7 +60,7 @@ def load_olist_to_duckdb(data):
 
         print(f"\nLoading table: {table_name}")
 
-        con = get_olist_connection()
+        con = get_olist_connection(read_only=False)
 
         try:
 
@@ -257,6 +245,25 @@ def run_olist_pipeline():
         "validation_reports": validation_reports,
         "load_summary": load_summary
     }
+
+def initialize_olist_database():
+
+    if OLIST_DB_PATH.exists():
+        print("Existing Olist database found.")
+        return True
+
+    print("Database not found. Initializing Olist warehouse...")
+
+    run_olist_pipeline()
+
+    if not OLIST_DB_PATH.exists():
+        raise RuntimeError(
+            "Olist database initialization failed."
+        )
+
+    print("Olist database initialized successfully.")
+
+    return True
 
 
 # ============================================================

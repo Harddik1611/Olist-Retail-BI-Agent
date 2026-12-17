@@ -30,6 +30,7 @@ data/olist/*.csv
 # Keep cleaned datasets for Streamlit deployment
 !data/cleaned/
 !data/cleaned/*.csv
+data/olist/*.csv
 
 # Keep placeholder files
 !data/raw/.gitkeep
