@@ -6,7 +6,7 @@ Ask questions about Brazilian e-commerce data in plain English. The app generate
 
 ## Streamlit app
 
-**[🚀 Open the live app](https://<your-app>.streamlit.app)**
+**[🚀 Open the live app](https://olist-retail-bi-agent-gheztcbs675qscqdsadahf.streamlit.app/)**
 
 ![Home page](assets/home.png)
 
