@@ -1,0 +1,801 @@
+# Olist Retail BI Agent
+## End-to-End Project Documentation
+
+**Technology Stack:** Python, Pandas, DuckDB, LangGraph, Groq LLM, Streamlit
+
+---
+
+# 1. Project Overview
+
+The Olist Retail BI Agent is an AI-powered Business Intelligence application that enables users to interact with retail data using natural language.
+
+Instead of manually writing SQL queries, users can ask business questions in plain English. The application uses a Large Language Model (LLM) to understand the question, generate SQL, validate the query, execute it against a DuckDB data warehouse, and present the results through interactive charts, tables, and business insights.
+
+The project uses the Brazilian Olist E-Commerce Public Dataset, which contains information about customers, orders, products, payments, sellers, reviews, and delivery operations.
+
+### Project objectives
+
+- Build an end-to-end ETL pipeline.
+- Create a structured analytical data warehouse.
+- Enable natural-language-to-SQL functionality.
+- Implement SQL validation and safe query execution.
+- Generate business insights from analytical results.
+- Build an interactive Streamlit application.
+- Deploy the application using Streamlit Community Cloud.
+
+---
+
+# 2. Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| Pandas | Data extraction, transformation and analysis |
+| DuckDB | Analytical database and SQL execution |
+| LangGraph | AI agent workflow orchestration |
+| Groq LLM | Natural-language understanding and SQL generation |
+| Streamlit | Interactive web application |
+| SQL | Data querying and analytical operations |
+| Git and GitHub | Version control and project hosting |
+| Streamlit Community Cloud | Application deployment |
+
+### Role of each technology
+
+**Python:** Coordinates the entire application, ETL pipeline, database operations, and agent logic.
+
+**Pandas:** Reads CSV datasets, cleans data, handles missing values, transforms data types, and processes analytical results.
+
+**DuckDB:** Stores the transformed Olist datasets in a local analytical warehouse and executes SQL queries efficiently.
+
+**LangGraph:** Coordinates the AI workflow through nodes, state management, conditional routing, and retry mechanisms.
+
+**Groq LLM:** Understands business questions and generates SQL based on the database schema and supplied instructions.
+
+**Streamlit:** Provides the user interface, chat functionality, sidebar, visualizations, and analytical results.
+
+---
+
+# 3. Overall System Architecture
+
+The application follows a layered architecture.
+
+## 3.1 Data Engineering Layer
+
+The data engineering layer extracts, transforms, validates, and loads the Olist datasets into DuckDB.
+
+Components:
+- `extract.py`
+- `transform.py`
+- `validation.py`
+- `database.py`
+
+## 3.2 Data Warehouse Layer
+
+The DuckDB database stores nine interconnected datasets.
+
+Database:
+`data/olist_warehouse.duckdb`
+
+## 3.3 AI Agent Layer
+
+The AI agent converts natural-language questions into SQL queries and coordinates their validation and execution.
+
+Components:
+- `agent.py`
+- `llm.py`
+- `sql_generator.py`
+- `sql_validator.py`
+- `schema.py`
+
+## 3.4 Analytics Layer
+
+The analytics layer processes query results and generates business insights.
+
+Components:
+- `insights.py`
+- `query_engine.py`
+
+## 3.5 Presentation Layer
+
+The Streamlit application displays:
+- Natural-language questions and answers.
+- Business highlights.
+- Interactive charts.
+- Data tables.
+- Generated SQL queries.
+
+Main file:
+- `chat.py`
+
+---
+
+# 4. Data Sources and Dataset Structure
+
+The project uses the Olist Brazilian E-Commerce Public Dataset.
+
+It contains nine CSV datasets.
+
+| Dataset | Business information |
+|---|---|
+| Customers | Customer identifiers and geographic information |
+| Orders | Order placement and delivery information |
+| Order Items | Products, sellers, prices and freight |
+| Payments | Payment methods and transaction amounts |
+| Reviews | Customer ratings and review information |
+| Products | Product attributes and categories |
+| Sellers | Seller identifiers and geographic information |
+| Geolocation | Geographic coordinates and postal codes |
+| Category Translation | Portuguese-to-English product category mapping |
+
+These datasets are connected through identifiers such as:
+
+- `customer_id`
+- `order_id`
+- `product_id`
+- `seller_id`
+
+These relationships enable multidimensional retail analysis.
+
+---
+
+# 5. End-to-End ETL Pipeline
+
+The ETL process follows:
+
+**Extract → Transform → Validate → Load → Inspect**
+
+## 5.1 Data Extraction
+
+File: `src/extract.py`
+
+The extraction module reads the nine CSV files using Pandas.
+
+Example:
+
+```python
+df = pd.read_csv(
+    file_path,
+    low_memory=False
+)
+```
+
+Each dataset is loaded into a Pandas DataFrame and stored in a dictionary.
+
+For example:
+
+```python
+data["orders"]
+data["customers"]
+data["products"]
+```
+
+The extraction function also reports the number of rows and columns loaded from each dataset.
+
+## 5.2 Data Transformation
+
+File: `src/transform.py`
+
+The transformation module prepares the raw datasets for analytical processing.
+
+Typical operations include:
+
+- Handling missing values.
+- Converting date columns into appropriate datetime formats.
+- Correcting data types.
+- Identifying and handling duplicate records.
+- Preparing datasets for downstream validation.
+- Generating missing-value reports.
+
+The transformation stage returns:
+
+```python
+cleaned_data, missing_report = transform_olist_data(raw_data)
+```
+
+Here:
+- `cleaned_data` contains the transformed datasets.
+- `missing_report` contains missing-value information.
+
+## 5.3 Data Validation
+
+File: `src/validation.py`
+
+The validation module checks data quality before loading the datasets into DuckDB.
+
+Validation may include:
+
+- Required column checks.
+- Data type validation.
+- Duplicate identification.
+- Identifier and relationship checks.
+- Missing-value checks.
+
+This helps ensure that the warehouse contains reliable and consistent data.
+
+## 5.4 Loading Data into DuckDB
+
+File: `src/database.py`
+
+The transformed Pandas DataFrames are loaded into DuckDB.
+
+The database uses the following structure:
+
+`data/olist_warehouse.duckdb`
+
+Example:
+
+```sql
+CREATE OR REPLACE TABLE orders AS
+SELECT *
+FROM temp_olist_df;
+```
+
+The application registers a DataFrame as a temporary DuckDB object and creates the corresponding database table.
+
+The loading module also records:
+- Table name.
+- Number of rows loaded.
+- Number of columns.
+- Loading status.
+
+## 5.5 Database Inspection
+
+After loading, the pipeline verifies the database tables and their row counts.
+
+The project uses:
+
+```sql
+SHOW TABLES;
+```
+
+And:
+
+```sql
+SELECT COUNT(*) FROM orders;
+```
+
+The warehouse contains nine verified tables:
+
+1. customers
+2. orders
+3. order_items
+4. payments
+5. reviews
+6. products
+7. sellers
+8. geolocation
+9. category_translation
+
+---
+
+# 6. AI-Powered Natural Language to SQL Workflow
+
+This is the core functionality of the project.
+
+The user can ask questions without manually writing SQL.
+
+Example:
+
+**User question:**
+
+"Which are the top 10 product categories by total revenue?"
+
+The application processes the request through several stages.
+
+## 6.1 User Input
+
+File: `src/chat.py`
+
+The Streamlit interface receives the question and passes it to the AI agent.
+
+```python
+response = ask_agent(question)
+```
+
+## 6.2 Agent Orchestration
+
+File: `src/agent.py`
+
+LangGraph manages the execution workflow.
+
+The agent is designed around multiple nodes that perform specific tasks.
+
+The state object carries information between nodes.
+
+Conceptual state:
+
+```python
+{
+    "question": "...",
+    "generated_sql": "...",
+    "validated_sql": "...",
+    "result": None,
+    "error": "",
+    "retry_count": 0
+}
+```
+
+The state enables the workflow to maintain the user's question, generated SQL, validation results, query output, and error information.
+
+## 6.3 Database Schema Retrieval
+
+File: `src/schema.py`
+
+Before SQL generation, the application needs to understand the database structure.
+
+Schema information includes:
+
+- Table names.
+- Column names.
+- Data types.
+- Primary keys.
+- Foreign keys.
+- Relationships between tables.
+
+This information is provided to the LLM so that it can generate SQL using the actual database structure.
+
+## 6.4 SQL Generation
+
+File: `src/sql_generator.py`
+
+The LLM receives:
+- User's natural-language question.
+- Database schema.
+- Relevant table relationships.
+- SQL-generation instructions.
+
+It then generates a SQL query.
+
+Illustrative SQL:
+
+```sql
+SELECT
+    p.product_category_name,
+    SUM(oi.price) AS total_revenue
+FROM order_items oi
+JOIN products p
+    ON oi.product_id = p.product_id
+GROUP BY
+    p.product_category_name
+ORDER BY
+    total_revenue DESC
+LIMIT 10;
+```
+
+This query joins product and order-item data, calculates category revenue, sorts the results, and returns the top ten categories.
+
+The exact query generated depends on the user's question and the LLM's response.
+
+---
+
+# 7. SQL Validation and Security
+
+File: `src/sql_validator.py`
+
+SQL validation is an important component because the application executes AI-generated queries.
+
+The purpose is to prevent unsafe or invalid SQL from reaching the database.
+
+The validator performs several checks.
+
+## 7.1 Empty Query Validation
+
+Rejects empty SQL queries.
+
+## 7.2 Allowed Statement Validation
+
+Only SELECT and WITH statements are allowed.
+
+Example of an allowed query:
+
+```sql
+SELECT COUNT(*)
+FROM orders;
+```
+
+## 7.3 Blocked Keyword Validation
+
+The validator blocks potentially destructive or unsupported SQL keywords, including:
+
+- INSERT
+- UPDATE
+- DELETE
+- DROP
+- ALTER
+- CREATE
+- TRUNCATE
+- ATTACH
+- DETACH
+- COPY
+- EXPORT
+- IMPORT
+- INSTALL
+- LOAD
+- CALL
+- PRAGMA
+- SET
+- RESET
+
+## 7.4 Multiple Statement Validation
+
+The validator uses DuckDB's statement extraction functionality to reject multiple SQL statements.
+
+This prevents a generated query from containing additional commands.
+
+## 7.5 SQL Syntax Validation
+
+The validator uses:
+
+```sql
+EXPLAIN SELECT ...
+```
+
+This checks whether the SQL can be planned against the current database schema without executing the actual analytical query.
+
+## 7.6 Read-Only Database Connections
+
+The query execution and validation modules use read-only DuckDB connections.
+
+Example:
+
+```python
+duckdb.connect(
+    database=str(OLIST_DB_PATH),
+    read_only=True
+)
+```
+
+This provides an additional layer of protection against database modifications.
+
+**Important:** SQL validation is a defensive layer, not a complete SQL security boundary. Production-grade implementations should also use strict query parsing, allowlisted tables and functions, resource limits, and read-only database permissions.
+
+---
+
+# 8. SQL Execution
+
+File: `src/agent.py`
+
+Once SQL validation succeeds, the agent executes the query against DuckDB.
+
+Example:
+
+```python
+con = get_olist_connection(read_only=True)
+
+result = con.execute(
+    state["validated_sql"]
+).fetchdf()
+```
+
+The query results are converted into a Pandas DataFrame.
+
+The connection is closed after execution.
+
+The resulting DataFrame is returned to the agent state for further processing.
+
+Example of an illustrative result:
+
+| Product Category | Total Revenue |
+|---|---:|
+| Watches Gifts | 1,200,000 |
+| Bed Bath Table | 950,000 |
+| Health Beauty | 870,000 |
+
+The figures above are examples only, not actual results from the Olist database.
+
+---
+
+# 9. Error Handling and Retry Mechanism
+
+File: `src/agent.py`
+
+The agent includes a retry mechanism for handling query-generation and execution failures.
+
+The configuration includes:
+
+```python
+MAX_RETRIES = 2
+```
+
+Conceptual workflow:
+
+1. The LLM generates SQL.
+2. The validator checks the query.
+3. The execution node runs the query.
+4. If an error occurs, error information is returned to the agent.
+5. The workflow can request corrected SQL.
+6. The agent attempts execution again within the configured retry limit.
+
+This improves the application's ability to recover from incorrect SQL generation and execution errors.
+
+The actual retry behavior depends on the conditional edges and node implementation in the LangGraph workflow.
+
+---
+
+# 10. Business Insights and Analytics
+
+File: `src/insights.py`
+
+After query execution, the application can analyze the resulting DataFrame.
+
+The project includes the following functions:
+
+```python
+generate_insights()
+interpret_request()
+run_analyses()
+```
+
+These functions support business interpretation and additional analytical processing.
+
+Examples of business insights include:
+
+- Identifying top-performing product categories.
+- Comparing revenue across categories.
+- Identifying underperforming segments.
+- Understanding order trends.
+- Examining delivery performance.
+- Identifying customer and seller performance patterns.
+
+The objective is to turn query results into meaningful business information rather than simply displaying raw numbers.
+
+---
+
+# 11. Streamlit User Interface
+
+File: `src/chat.py`
+
+Streamlit provides the interactive interface.
+
+The application supports:
+
+- Natural-language chat input.
+- Sidebar navigation.
+- Department-based suggested questions.
+- Business highlights.
+- Interactive charts.
+- Tabular data.
+- Generated SQL display.
+
+The application dynamically displays analysis tabs based on the response.
+
+Conceptual logic:
+
+```python
+if highlights:
+    names.append("💡 Highlights")
+
+if has_data:
+    names += ["📈 Chart", "🗂️ Data"]
+
+if message.get("sql"):
+    names.append("🧾 SQL")
+```
+
+This means charts and analytical tabs appear after the agent successfully returns the required data.
+
+The interface separates business interpretation, visualizations, underlying data, and SQL so users can understand both the results and how they were obtained.
+
+---
+
+# 12. End-to-End Example
+
+Consider the following business question:
+
+"Which are the top 10 product categories by total revenue?"
+
+The complete execution flow is:
+
+1. User submits the question through Streamlit.
+2. `chat.py` passes it to `ask_agent()`.
+3. LangGraph initializes and manages the agent state.
+4. The schema module provides relevant database information.
+5. The Groq LLM generates SQL.
+6. The SQL validator checks the generated query.
+7. The agent executes the validated query against DuckDB.
+8. DuckDB returns the results.
+9. Pandas stores the results in a DataFrame.
+10. The insights module generates business interpretation.
+11. Streamlit presents the answer through highlights, charts, data tables, and SQL.
+
+This completes the natural-language-to-business-insight workflow.
+
+---
+
+# 13. Deployment Architecture
+
+The application is deployed using GitHub and Streamlit Community Cloud.
+
+## 13.1 GitHub
+
+GitHub stores:
+- Python source code.
+- Application configuration.
+- Requirements file.
+- DuckDB warehouse.
+- Other deployment-related files.
+
+## 13.2 Streamlit Community Cloud
+
+Streamlit Community Cloud hosts and executes the application.
+
+The deployment process:
+
+1. Connect the GitHub repository.
+2. Select the `main` branch.
+3. Configure the application entry point as `src/chat.py`.
+4. Install the dependencies from `requirements.txt`.
+5. Configure the required API credentials using Streamlit Secrets.
+6. Start the application.
+
+## 13.3 Groq API
+
+The application uses Groq for LLM inference.
+
+The API key should be stored securely in Streamlit Secrets rather than committed to GitHub.
+
+## 13.4 DuckDB Warehouse
+
+The deployed application reads from the existing DuckDB warehouse.
+
+Normal analytical operations should use read-only connections.
+
+The ETL pipeline should remain separate from normal user queries.
+
+---
+
+# 14. Important Technical Concepts to Understand
+
+| Concept | Explanation |
+|---|---|
+| ETL | Extract, Transform and Load |
+| DataFrame | Two-dimensional tabular data structure in Pandas |
+| Data Warehouse | Centralized structure for analytical data |
+| Natural Language to SQL | Converting plain-English questions into SQL |
+| LLM | Large Language Model used for language understanding and generation |
+| Prompt Engineering | Providing structured instructions and context to the LLM |
+| LangGraph | Framework for coordinating stateful AI workflows |
+| Agent State | Information passed between workflow nodes |
+| SQL Validation | Checking SQL before execution |
+| Read-Only Connection | Database connection that does not permit writes |
+| DuckDB | Analytical database optimized for SQL-based data processing |
+| Streamlit | Python framework for interactive data applications |
+
+---
+
+# 15. Interview Preparation: Questions and Answers
+
+## Q1. What problem does your project solve?
+
+The project reduces the technical barrier to accessing business data. Business users can ask questions in natural language instead of manually writing SQL queries.
+
+## Q2. Why did you use DuckDB?
+
+I selected DuckDB because it is an embedded analytical database that supports SQL-based analysis and integrates well with Pandas. It is suitable for analytical workloads without requiring a separately managed database server.
+
+## Q3. Why did you use LangGraph?
+
+LangGraph provides structured workflow orchestration. It allows the application to separate SQL generation, validation, execution, error handling, and retry logic into individual nodes.
+
+## Q4. What is the role of the LLM?
+
+The LLM understands the user's natural-language question and generates SQL based on the supplied database schema and instructions.
+
+## Q5. How do you prevent unsafe SQL execution?
+
+I implemented validation checks for allowed statement types, blocked keywords, multiple statements, and SQL syntax. The application also uses read-only database connections for analytical queries.
+
+## Q6. What happens when the generated SQL is incorrect?
+
+The agent captures the error and can use it as feedback for SQL correction. The workflow includes a retry mechanism with a configured maximum retry count.
+
+## Q7. Why do you use Pandas?
+
+Pandas is used for reading CSV datasets, transforming and validating data, and processing SQL query results.
+
+## Q8. Why is schema retrieval important?
+
+The LLM needs accurate table and column information to generate valid SQL. Schema retrieval also helps it understand relationships between datasets.
+
+## Q9. What is the difference between SQL generation and SQL execution?
+
+SQL generation creates a query from a natural-language question. SQL validation checks whether the query is acceptable. SQL execution runs the validated query against DuckDB and returns the result.
+
+## Q10. What is the role of Streamlit?
+
+Streamlit provides the user-facing interface, including chat interaction, sidebar navigation, charts, tables, and business insights.
+
+---
+
+# 16. How to Present This Project in a Target Interview
+
+### Suggested project explanation
+
+"I developed an AI-powered Retail Business Intelligence Agent using Python, Pandas, DuckDB, LangGraph, Groq LLM and Streamlit.
+
+The project uses the Olist e-commerce dataset, consisting of nine interconnected datasets covering customers, orders, products, payments, sellers, reviews and geographic information.
+
+I built an ETL pipeline using Pandas to extract, transform and validate the datasets before loading them into a DuckDB analytical warehouse.
+
+On top of this warehouse, I developed a natural-language-to-SQL agent using LangGraph. Users can ask business questions in plain English, which are converted into SQL queries using an LLM.
+
+To ensure safe execution, I implemented SQL validation covering allowed statement types, blocked keywords, multiple statements and syntax checks. Validated queries execute against DuckDB using read-only connections.
+
+Finally, the application presents query results through interactive charts, data tables and business insights in Streamlit.
+
+The objective was to make retail analytics more accessible by allowing business users to explore data without manually writing SQL."
+
+---
+
+# 17. Key Areas to Master Before an Interview
+
+### SQL
+- INNER JOIN, LEFT JOIN and other joins.
+- GROUP BY and HAVING.
+- Common Table Expressions.
+- Window functions.
+- Aggregations.
+- Date-based analysis.
+- Revenue and order calculations.
+
+### Python and Pandas
+- DataFrames.
+- Data cleaning.
+- Missing-value handling.
+- Datetime conversion.
+- GroupBy and aggregation.
+- Data validation.
+
+### Data Engineering
+- ETL architecture.
+- Data quality checks.
+- Database design.
+- Primary and foreign keys.
+- Data relationships.
+
+### AI and LLMs
+- Prompt engineering.
+- Text-to-SQL.
+- LLM hallucinations.
+- Schema grounding.
+- Error correction.
+- Agent workflows.
+
+### LangGraph
+- Nodes.
+- Edges.
+- State management.
+- Conditional routing.
+- Retry mechanisms.
+
+### Business Intelligence
+- Revenue analysis.
+- Average Order Value (AOV).
+- Category performance.
+- Customer retention.
+- Seller performance.
+- Delivery performance.
+- Business recommendations.
+
+---
+
+# 18. Final Project Summary
+
+The Olist Retail BI Agent combines data engineering, analytical SQL, AI-powered automation, and business intelligence visualization in one application.
+
+It demonstrates the complete journey from raw retail datasets to actionable business insights.
+
+**Core capabilities:**
+
+1. Extracts and transforms multiple datasets.
+2. Validates data quality.
+3. Builds an analytical DuckDB warehouse.
+4. Accepts natural-language business questions.
+5. Generates SQL using an LLM.
+6. Validates SQL before execution.
+7. Executes queries through read-only connections.
+8. Handles errors and supports retries.
+9. Generates business insights.
+10. Presents results through an interactive Streamlit application.
+
+**Project positioning:** AI-Powered Retail Business Intelligence | Natural Language to SQL | ETL | Data Warehousing | Analytics Automation.

@@ -13,7 +13,20 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.agent import ask_agent
 from src.llm import get_llm
 from src.insights import generate_insights, interpret_request, run_analyses
+from src.database import initialize_olist_database
+@st.cache_resource
+def initialize_database():
 
+    return initialize_olist_database()
+
+try:
+    initialize_database()
+
+except Exception as error:
+
+    st.error(f"Database initialization failed: {error}")
+
+    st.stop()
 
 st.set_page_config(page_title="Olist Store Insights", page_icon="🛍️", layout="wide")
 
