@@ -1,0 +1,14 @@
+python-dotenv
+langchain
+langchain_groq
+langgraph_checkpoint_sqlite
+pandas
+sqlalchemy
+streamlit
+duckdb
+openpyxl
+langchain-core
+sqlglot
+matplotlib
+seaborn
+mlextend
